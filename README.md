@@ -9,6 +9,13 @@ Six Degrees 后端的独立 Vue 3 前端项目，使用 Vite 构建，通过 RES
 - HTTP 客户端：Axios（统一响应拦截与 JWT 请求头）
 - Node.js：建议 20.19+（本机已验证 v24.19.0）
 
+## 功能
+
+- 登录 / 注册（JWT 存于 `localStorage`，刷新页面后通过 `/api/auth/me` 校验登录状态）
+- 人物列表：按姓名关键词搜索、新增人物、管理员删除
+- 人物详情
+- 统一错误处理：401 清除 Token 并跳转登录页，403 不退出登录，400 字段校验错误按字段展示，404/409 等按后端 `message` 提示
+
 ## 开发
 
 先启动后端服务（`http://localhost:8080`），然后在本目录执行：
@@ -20,7 +27,7 @@ npm run dev
 
 开发服务器地址为 `http://localhost:5173`，`/api` 请求由 Vite 代理到后端，无需后端配置 CORS。
 
-登录页地址为 `http://localhost:5173/login`。本地管理员默认账号：`admin` / `Admin@123456`（仅用于本地开发）。
+登录页地址为 `http://localhost:5173/login`，注册页为 `http://localhost:5173/register`。本地管理员默认账号：`admin` / `Admin@123456`（仅用于本地开发）。
 
 ## 构建
 
@@ -47,10 +54,11 @@ src/
 ├─ api/          # Axios 实例与接口封装
 ├─ router/       # 路由与登录守卫
 ├─ stores/       # Pinia 状态
-├─ views/        # 页面组件
+├─ utils/        # 通用工具（错误处理等）
+├─ views/        # 页面组件（登录、注册、人物列表、人物详情）
 ├─ App.vue
 ├─ main.js
 └─ style.css
 ```
 
-Token 保存在 `localStorage` 的 `six-degrees-token` 键中；退出登录或接口返回 401 时会清除。完整创建说明见后端仓库的 `docs/vue-frontend-setup.md`。
+接口约定见后端仓库的 `docs/frontend-api.md`，项目创建说明见 `docs/vue-frontend-setup.md`。

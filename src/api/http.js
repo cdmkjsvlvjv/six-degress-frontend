@@ -4,10 +4,29 @@ export const TOKEN_KEY = 'six-degrees-token'
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
 
+const FALLBACK_MESSAGES = {
+  400: '请求参数错误',
+  401: '登录状态已失效，请重新登录',
+  403: '权限不足',
+  404: '请求的资源不存在',
+  409: '数据冲突，请检查后重试'
+}
+
+function resolveMessage(result, status) {
+  if (result?.message) {
+    return result.message
+  }
+  if (!status) {
+    return '无法连接服务器，请稍后重试'
+  }
+  return FALLBACK_MESSAGES[status] ?? `请求失败（HTTP ${status}）`
+}
+
 function createClient(withAuth) {
   const client = axios.create({
     baseURL,
-    timeout: 10000
+    timeout: 10000,
+    headers: { Accept: 'application/json' }
   })
 
   if (withAuth) {
@@ -30,7 +49,7 @@ function createClient(withAuth) {
       return Promise.reject({
         status: response.status,
         code: result?.code ?? response.status,
-        message: result?.message ?? '请求失败',
+        message: resolveMessage(result, response.status),
         data: result?.data ?? null
       })
     },
@@ -38,7 +57,7 @@ function createClient(withAuth) {
       const response = error.response
       const result = response?.data
 
-      if (response?.status === 401) {
+      if (withAuth && response?.status === 401) {
         localStorage.removeItem(TOKEN_KEY)
         if (window.location.pathname !== '/login') {
           window.location.href = '/login'
@@ -48,7 +67,7 @@ function createClient(withAuth) {
       return Promise.reject({
         status: response?.status,
         code: result?.code ?? response?.status,
-        message: result?.message ?? '无法连接服务器，请稍后重试',
+        message: resolveMessage(result, response?.status),
         data: result?.data ?? null
       })
     }

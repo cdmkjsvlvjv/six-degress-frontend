@@ -6,6 +6,10 @@ export function listPersons(keyword) {
   })
 }
 
+export function getPerson(id) {
+  return authHttp.get(`/persons/${id}`)
+}
+
 export function createPerson(data) {
   return authHttp.post('/persons', data)
 }

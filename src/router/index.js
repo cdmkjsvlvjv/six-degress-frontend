@@ -11,6 +11,12 @@ const router = createRouter({
       meta: { public: true }
     },
     {
+      path: '/register',
+      name: 'register',
+      component: () => import('@/views/RegisterView.vue'),
+      meta: { public: true }
+    },
+    {
       path: '/',
       redirect: '/persons'
     },
@@ -18,6 +24,11 @@ const router = createRouter({
       path: '/persons',
       name: 'persons',
       component: () => import('@/views/PersonsView.vue')
+    },
+    {
+      path: '/persons/:id',
+      name: 'person-detail',
+      component: () => import('@/views/PersonDetailView.vue')
     },
     {
       path: '/:pathMatch(.*)*',
@@ -45,7 +56,7 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (to.name === 'login') {
+  if (to.meta.public) {
     return { name: 'persons' }
   }
 

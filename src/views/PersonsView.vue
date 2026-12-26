@@ -14,27 +14,52 @@
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
     <form class="create-form" @submit.prevent="create">
-      <input
-        v-model.trim="form.name"
-        placeholder="姓名"
-        maxlength="100"
-        required
-      />
-      <input
-        v-model.trim="form.bio"
-        placeholder="简介（可选）"
-        maxlength="500"
-      />
+      <div class="field">
+        <input
+          v-model.trim="form.name"
+          placeholder="姓名"
+          maxlength="100"
+          required
+        />
+        <span v-if="fieldErrors.name" class="field-error">{{ fieldErrors.name }}</span>
+      </div>
+      <div class="field">
+        <input
+          v-model.trim="form.bio"
+          placeholder="简介（可选）"
+          maxlength="500"
+        />
+        <span v-if="fieldErrors.bio" class="field-error">{{ fieldErrors.bio }}</span>
+      </div>
       <button type="submit" :disabled="saving">
         {{ saving ? '提交中...' : '新增人物' }}
       </button>
     </form>
 
     <div class="toolbar">
-      <span>共 {{ persons.length }} 条</span>
-      <button type="button" class="ghost" :disabled="loading" @click="load">
-        {{ loading ? '加载中...' : '刷新' }}
-      </button>
+      <form class="search-form" @submit.prevent="load">
+        <input
+          v-model.trim="keyword"
+          placeholder="按姓名搜索"
+          maxlength="100"
+        />
+        <button type="submit" :disabled="loading">搜索</button>
+        <button
+          v-if="keyword"
+          type="button"
+          class="ghost"
+          :disabled="loading"
+          @click="clearKeyword"
+        >
+          清空
+        </button>
+      </form>
+      <div class="toolbar-info">
+        <span>共 {{ persons.length }} 条</span>
+        <button type="button" class="ghost" :disabled="loading" @click="load">
+          {{ loading ? '加载中...' : '刷新' }}
+        </button>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -51,7 +76,14 @@
         <tbody>
         <tr v-for="person in persons" :key="person.id">
           <td>{{ person.id }}</td>
-          <td>{{ person.name }}</td>
+          <td>
+            <RouterLink
+              class="name-link"
+              :to="{ name: 'person-detail', params: { id: person.id } }"
+            >
+              {{ person.name }}
+            </RouterLink>
+          </td>
           <td>{{ person.bio || '-' }}</td>
           <td>{{ formatTime(person.createdAt) }}</td>
           <td v-if="auth.isAdmin">
@@ -59,7 +91,9 @@
           </td>
         </tr>
         <tr v-if="!loading && persons.length === 0">
-          <td :colspan="auth.isAdmin ? 5 : 4" class="empty">暂无人物数据</td>
+          <td :colspan="auth.isAdmin ? 5 : 4" class="empty">
+            {{ keyword ? '未找到匹配的人物' : '暂无人物数据' }}
+          </td>
         </tr>
         </tbody>
       </table>
@@ -69,17 +103,20 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { RouterLink, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { createPerson, deletePerson, listPersons } from '@/api/person'
+import { toFieldErrors } from '@/utils/errors'
 
 const router = useRouter()
 const auth = useAuthStore()
 
 const persons = ref([])
+const keyword = ref('')
 const loading = ref(false)
 const saving = ref(false)
 const error = ref('')
+const fieldErrors = ref({})
 const form = reactive({
   name: '',
   bio: ''
@@ -100,7 +137,7 @@ async function load() {
   error.value = ''
 
   try {
-    const result = await listPersons()
+    const result = await listPersons(keyword.value)
     persons.value = result.data
   } catch (e) {
     error.value = e?.message || '加载人物列表失败'
@@ -109,9 +146,15 @@ async function load() {
   }
 }
 
+function clearKeyword() {
+  keyword.value = ''
+  load()
+}
+
 async function create() {
   saving.value = true
   error.value = ''
+  fieldErrors.value = {}
 
   try {
     await createPerson({
@@ -122,6 +165,7 @@ async function create() {
     form.bio = ''
     await load()
   } catch (e) {
+    fieldErrors.value = toFieldErrors(e?.data)
     error.value = e?.message || '新增人物失败'
   } finally {
     saving.value = false
@@ -194,16 +238,30 @@ onMounted(load)
 .create-form {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-start;
   gap: 10px;
   margin-bottom: 18px;
 }
 
-.create-form input {
+.field {
   flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field input {
+  width: 100%;
   height: 40px;
   padding: 0 12px;
   border: 1px solid #d0d5dd;
   border-radius: 8px;
+}
+
+.field-error {
+  color: #d92d20;
+  font-size: 13px;
+  line-height: 1.4;
 }
 
 button {
@@ -236,10 +294,32 @@ button:disabled {
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
+  gap: 10px;
   margin-bottom: 10px;
   color: #667085;
+}
+
+.search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.search-form input {
+  width: 220px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+}
+
+.toolbar-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .table-wrap {
@@ -268,6 +348,15 @@ th {
 
 tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.name-link {
+  color: #315be0;
+  text-decoration: none;
+}
+
+.name-link:hover {
+  text-decoration: underline;
 }
 
 .empty {

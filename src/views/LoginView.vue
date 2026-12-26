@@ -4,6 +4,8 @@
       <h1>Six Degrees 登录</h1>
       <p class="subtitle">使用后端账号登录</p>
 
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+
       <label>
         用户名
         <input
@@ -13,6 +15,7 @@
           maxlength="50"
           required
         />
+        <span v-if="fieldErrors.username" class="field-error">{{ fieldErrors.username }}</span>
       </label>
 
       <label>
@@ -22,8 +25,10 @@
           name="password"
           type="password"
           autocomplete="current-password"
+          maxlength="72"
           required
         />
+        <span v-if="fieldErrors.password" class="field-error">{{ fieldErrors.password }}</span>
       </label>
 
       <button type="submit" :disabled="loading">
@@ -31,28 +36,37 @@
       </button>
 
       <p v-if="error" class="error" role="alert">{{ error }}</p>
+
+      <p class="switch">
+        还没有账号？
+        <RouterLink :to="{ name: 'register' }">立即注册</RouterLink>
+      </p>
     </form>
   </main>
 </template>
 
 <script setup>
 import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { toFieldErrors } from '@/utils/errors'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
 const form = reactive({
-  username: '',
+  username: typeof route.query.username === 'string' ? route.query.username : '',
   password: ''
 })
 const loading = ref(false)
 const error = ref('')
+const fieldErrors = ref({})
+const notice = ref(route.query.registered === '1' ? '注册成功，请登录' : '')
 
 async function submit() {
   error.value = ''
+  fieldErrors.value = {}
   loading.value = true
 
   try {
@@ -68,6 +82,7 @@ async function submit() {
 
     await router.replace(redirect)
   } catch (e) {
+    fieldErrors.value = toFieldErrors(e?.data)
     error.value = e?.message || '登录失败，请稍后重试'
   } finally {
     loading.value = false
@@ -101,6 +116,15 @@ async function submit() {
 .subtitle {
   margin: 0 0 24px;
   color: #667085;
+}
+
+.notice {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ecfdf3;
+  color: #027a48;
+  font-size: 14px;
 }
 
 .login-card label {
@@ -137,8 +161,33 @@ async function submit() {
   cursor: not-allowed;
 }
 
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #d92d20;
+  font-size: 13px;
+  font-weight: 400;
+}
+
 .error {
   margin: 14px 0 0;
   color: #d92d20;
+}
+
+.switch {
+  margin: 18px 0 0;
+  text-align: center;
+  color: #667085;
+  font-size: 14px;
+}
+
+.switch a {
+  color: #315be0;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.switch a:hover {
+  text-decoration: underline;
 }
 </style>
