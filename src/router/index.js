@@ -17,18 +17,13 @@ const router = createRouter({
       meta: { public: true }
     },
     {
+      path: '/profile',
+      name: 'profile',
+      component: () => import('@/views/ProfileView.vue')
+    },
+    {
       path: '/',
-      redirect: '/persons'
-    },
-    {
-      path: '/persons',
-      name: 'persons',
-      component: () => import('@/views/PersonsView.vue')
-    },
-    {
-      path: '/persons/:id',
-      name: 'person-detail',
-      component: () => import('@/views/PersonDetailView.vue')
+      redirect: '/profile'
     },
     {
       path: '/:pathMatch(.*)*',
@@ -52,12 +47,15 @@ router.beforeEach(async (to) => {
       await auth.loadMe()
     } catch (error) {
       auth.logout()
-      return { name: 'login' }
+      return to.meta.public ? true : {
+        name: 'login',
+        query: { redirect: to.fullPath }
+      }
     }
   }
 
   if (to.meta.public) {
-    return { name: 'persons' }
+    return { name: 'profile' }
   }
 
   return true

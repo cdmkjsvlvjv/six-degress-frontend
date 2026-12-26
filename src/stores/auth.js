@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { TOKEN_KEY } from '@/api/http'
+import { LEGACY_TOKEN_KEY, TOKEN_KEY } from '@/api/http'
 import { getMe, loginRequest } from '@/api/auth'
 
 export const useAuthStore = defineStore('auth', {
@@ -9,8 +9,7 @@ export const useAuthStore = defineStore('auth', {
   }),
 
   getters: {
-    isAuthenticated: (state) => Boolean(state.token),
-    isAdmin: (state) => state.user?.role === 'ADMIN'
+    isAuthenticated: (state) => Boolean(state.token)
   },
 
   actions: {
@@ -19,6 +18,7 @@ export const useAuthStore = defineStore('auth', {
       this.token = result.data.token
       this.user = result.data.user
       localStorage.setItem(TOKEN_KEY, this.token)
+      localStorage.removeItem(LEGACY_TOKEN_KEY)
     },
 
     async loadMe() {
@@ -30,6 +30,7 @@ export const useAuthStore = defineStore('auth', {
       this.token = ''
       this.user = null
       localStorage.removeItem(TOKEN_KEY)
+      localStorage.removeItem(LEGACY_TOKEN_KEY)
     }
   }
 })

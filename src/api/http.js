@@ -1,8 +1,16 @@
 import axios from 'axios'
 
-export const TOKEN_KEY = 'six-degrees-token'
+export const TOKEN_KEY = 'six-degrees-token-v2'
+export const LEGACY_TOKEN_KEY = 'six-degrees-token'
+
+// 旧版本的 Token 可能对应已不存在的旧用户，启动时直接清理
+if (typeof localStorage !== 'undefined') {
+  localStorage.removeItem(LEGACY_TOKEN_KEY)
+}
 
 const baseURL = import.meta.env.VITE_API_BASE_URL || '/api'
+
+const PUBLIC_PATHS = ['/login', '/register']
 
 const FALLBACK_MESSAGES = {
   400: '请求参数错误',
@@ -59,8 +67,10 @@ function createClient(withAuth) {
 
       if (withAuth && response?.status === 401) {
         localStorage.removeItem(TOKEN_KEY)
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login'
+        localStorage.removeItem(LEGACY_TOKEN_KEY)
+        if (!PUBLIC_PATHS.includes(window.location.pathname)) {
+          const current = encodeURIComponent(window.location.pathname + window.location.search)
+          window.location.href = `/login?redirect=${current}`
         }
       }
 
@@ -76,7 +86,7 @@ function createClient(withAuth) {
   return client
 }
 
-/** 公开接口：登录、注册，不携带旧 Token */
+/** 公开接口：注册、登录，不携带旧 Token */
 export const publicHttp = createClient(false)
 
 /** 需要登录的接口：自动携带 Authorization 请求头 */

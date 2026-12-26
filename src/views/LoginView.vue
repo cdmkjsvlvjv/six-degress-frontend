@@ -2,20 +2,20 @@
   <main class="login-page">
     <form class="login-card" @submit.prevent="submit">
       <h1>Six Degrees 登录</h1>
-      <p class="subtitle">使用后端账号登录</p>
+      <p class="subtitle">使用用户 ID 和密码登录</p>
 
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
 
       <label>
-        用户名
+        用户 ID
         <input
-          v-model.trim="form.username"
-          name="username"
+          v-model.trim="form.userId"
+          name="userId"
           autocomplete="username"
-          maxlength="50"
+          maxlength="32"
           required
         />
-        <span v-if="fieldErrors.username" class="field-error">{{ fieldErrors.username }}</span>
+        <span v-if="fieldErrors.userId" class="field-error">{{ fieldErrors.userId }}</span>
       </label>
 
       <label>
@@ -56,7 +56,7 @@ const router = useRouter()
 const auth = useAuthStore()
 
 const form = reactive({
-  username: typeof route.query.username === 'string' ? route.query.username : '',
+  userId: typeof route.query.userId === 'string' ? route.query.userId : '',
   password: ''
 })
 const loading = ref(false)
@@ -64,23 +64,27 @@ const error = ref('')
 const fieldErrors = ref({})
 const notice = ref(route.query.registered === '1' ? '注册成功，请登录' : '')
 
+function resolveRedirect() {
+  const rawRedirect = route.query.redirect
+  if (typeof rawRedirect === 'string' && rawRedirect.startsWith('/') && !rawRedirect.startsWith('//')) {
+    return rawRedirect
+  }
+  return '/profile'
+}
+
 async function submit() {
   error.value = ''
   fieldErrors.value = {}
+  notice.value = ''
   loading.value = true
 
   try {
     await auth.login({
-      username: form.username,
+      userId: form.userId,
       password: form.password
     })
 
-    const rawRedirect = route.query.redirect
-    const redirect = typeof rawRedirect === 'string' && rawRedirect.startsWith('/')
-      ? rawRedirect
-      : '/persons'
-
-    await router.replace(redirect)
+    await router.replace(resolveRedirect())
   } catch (e) {
     fieldErrors.value = toFieldErrors(e?.data)
     error.value = e?.message || '登录失败，请稍后重试'
