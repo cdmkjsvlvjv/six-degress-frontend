@@ -13,12 +13,17 @@ Six Degrees 后端的独立 Vue 3 前端项目，使用 Vite 构建，通过 RES
 
 - 注册：`userId` + `password`，前端校验两次密码一致及字段规则
 - 登录：`userId` + `password`，JWT 保存在 `localStorage` 的 `six-degrees-token-v2`
-- 当前用户页（`/profile`）：展示 `id`、`userId`、`deleted`、`createTime`、`updateTime`
-- 刷新页面后通过 `GET /api/auth/me` 恢复登录状态
-- 退出登录清除 Token 并回到登录页
-- 统一错误处理：400 字段校验错误映射到表单；401 清除 Token 并跳转登录页；409 提示用户 ID 已存在；网络错误提示无法连接服务器
+- 个人中心（`/profile`）：
+  - 进入页面时调用 `GET /api/user-info/getUserInfo?userId={auth.user.id}` 加载当前用户资料，并在加载中显示 loading、失败时显示错误与「重试」
+  - 展示头像、用户名、性别、签名、登录账号、资料 ID、关联用户 ID、资产、创建/更新时间
+  - 「编辑资料」弹窗：`userName`、`userGender`（0 男性 / 1 女性 / 2 神秘性别）、`userSignature`，字段错误按 `error.data` 映射，提交时始终携带当前签名
+  - 「更换头像」：点击头像或按钮选择图片，仅支持 JPEG、PNG、GIF、WEBP，单文件不超过 5MB；上传失败保留已选文件可重试
+  - 「修改密码」弹窗：新密码 + 确认新密码（无需旧密码），成功后清除登录状态并跳转登录页
+  - 「退出登录」清除 Token、用户信息与资料状态
+- 刷新页面后先通过 `GET /api/auth/me` 恢复登录状态，再由个人中心拉取资料回显
+- 统一错误处理：400 字段校验错误映射到表单；401 清除 Token 并跳转登录页；403 提示「只能操作本人数据」；409 提示用户 ID 已存在；网络错误提示无法连接服务器
 
-当前后端只提供认证接口（注册、登录、当前用户），没有业务页面；登录后默认进入 `/profile`，不再保留人物列表和管理员功能。旧版 Token 存储在 `six-degrees-token` 下，前端启动时会自动清除。
+旧版 Token 存储在 `six-degrees-token` 下，前端启动时会自动清除。
 
 ## 开发
 
@@ -29,9 +34,11 @@ npm install
 npm run dev
 ```
 
-开发服务器地址为 `http://localhost:5173`，`/api` 请求由 Vite 代理到后端，无需后端配置 CORS。
+开发服务器地址为 `http://localhost:5173`，`/api` 与 `/uploads`（头像等上传文件）请求由 Vite 代理到后端，无需后端配置 CORS。
 
 后端没有默认账号，首次使用请先打开 `http://localhost:5173/register` 注册，再在 `http://localhost:5173/login` 登录。
+
+如需让头像等文件直接指向独立文件服务器，可在环境中设置 `VITE_FILE_BASE_URL`（例如 `http://localhost:8080`）；留空时使用相对路径，由 Vite 或 Nginx 代理 `/uploads`。
 
 ## 路由
 
@@ -39,7 +46,7 @@ npm run dev
 | --- | --- | --- |
 | `/login` | 登录 | 公开页面，已登录访问会跳转 `/profile` |
 | `/register` | 注册 | 公开页面，已登录访问会跳转 `/profile` |
-| `/profile` | 当前用户 | 需要登录，未登录访问会跳转 `/login` |
+| `/profile` | 个人中心 | 需要登录，未登录访问会跳转 `/login` |
 | `/` | 重定向 | 重定向到 `/profile` |
 
 ## 构建
@@ -48,7 +55,7 @@ npm run dev
 npm run build
 ```
 
-产物输出到 `dist/`。生产部署建议由 Nginx 托管 `dist/` 并将 `/api` 反向代理到后端：
+产物输出到 `dist/`。生产部署建议由 Nginx 托管 `dist/` 并将 `/api`、`/uploads` 反向代理到后端：
 
 ```nginx
 location / {
@@ -58,20 +65,26 @@ location / {
 location /api/ {
     proxy_pass http://127.0.0.1:8080;
 }
+
+location /uploads/ {
+    proxy_pass http://127.0.0.1:8080;
+}
 ```
 
 ## 目录结构
 
 ```text
 src/
-├─ api/          # Axios 实例与认证接口封装
+├─ api/          # Axios 实例、认证接口与 user-info 接口封装
+├─ components/   # 编辑资料、修改密码弹窗
 ├─ router/       # 路由与登录守卫
-├─ stores/       # Pinia 登录状态
-├─ utils/        # 通用工具（字段错误提取等）
-├─ views/        # 页面组件（登录、注册、当前用户）
+├─ stores/       # Pinia 登录状态与用户资料
+├─ types/        # 性别常量与数据类型说明（JSDoc）
+├─ utils/        # 错误提示、头像地址解析与图片校验
+├─ views/        # 页面组件（登录、注册、个人中心）
 ├─ App.vue
 ├─ main.js
 └─ style.css
 ```
 
-接口约定见后端仓库的 `docs/frontend-api.md`，本次改造说明见 `docs/frontend-login-refactor-plan.md`。
+接口约定见后端仓库的 `docs/api.md`，本次改造说明见 `docs/frontend-refactor-plan.md`。

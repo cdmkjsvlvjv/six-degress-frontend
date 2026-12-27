@@ -49,7 +49,7 @@
 import { reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { toFieldErrors } from '@/utils/errors'
+import { resolveErrorMessage, toFieldErrors } from '@/utils/errors'
 
 const route = useRoute()
 const router = useRouter()
@@ -62,7 +62,13 @@ const form = reactive({
 const loading = ref(false)
 const error = ref('')
 const fieldErrors = ref({})
-const notice = ref(route.query.registered === '1' ? '注册成功，请登录' : '')
+const notice = ref(
+  route.query.registered === '1'
+    ? '注册成功，请登录'
+    : route.query.passwordChanged === '1'
+      ? '登录密码已修改，请使用新密码登录'
+      : ''
+)
 
 function resolveRedirect() {
   const rawRedirect = route.query.redirect
@@ -87,7 +93,7 @@ async function submit() {
     await router.replace(resolveRedirect())
   } catch (e) {
     fieldErrors.value = toFieldErrors(e?.data)
-    error.value = e?.message || '登录失败，请稍后重试'
+    error.value = resolveErrorMessage(e, '登录失败，请稍后重试')
   } finally {
     loading.value = false
   }
